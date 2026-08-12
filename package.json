@@ -1,0 +1,41 @@
+{
+  "name": "@poundkit/uk-business-calculators",
+  "version": "1.0.0",
+  "description": "Open formulas and test cases behind PoundKit's free UK business calculators.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "keywords": [
+    "uk",
+    "business",
+    "calculator",
+    "vat",
+    "profit-margin",
+    "break-even",
+    "freelance-rate"
+  ],
+  "author": "PoundKit",
+  "license": "MIT",
+  "homepage": "https://poundkit.co.uk/open-calculator-library/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/poundkit/uk-business-calculators.git"
+  },
+  "bugs": {
+    "url": "https://github.com/poundkit/uk-business-calculators/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4"
+  }
+}
