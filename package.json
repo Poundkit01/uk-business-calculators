@@ -26,10 +26,10 @@
   "homepage": "https://poundkit.co.uk/open-calculator-library/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/poundkit/uk-business-calculators.git"
+    "url": "git+https://github.com/Poundkit01/uk-business-calculators.git"
   },
   "bugs": {
-    "url": "https://github.com/poundkit/uk-business-calculators/issues"
+    "url": "https://github.com/Poundkit01/uk-business-calculators/issues"
   },
   "engines": {
     "node": ">=20"

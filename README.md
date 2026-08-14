@@ -1,39 +1,65 @@
 # UK Business Calculators
 
+[![CI](https://github.com/Poundkit01/uk-business-calculators/actions/workflows/test.yml/badge.svg)](https://github.com/Poundkit01/uk-business-calculators/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/github/license/Poundkit01/uk-business-calculators)](LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+
 Open formulas and test cases behind [PoundKit's free UK business calculators](https://poundkit.co.uk/).
 
-This TypeScript library keeps common business calculations transparent, reusable, and easy to verify. Explore the calculators and background at the [PoundKit open calculator library](https://poundkit.co.uk/open-calculator-library/).
+This repository is a small, dependency-light TypeScript library for common UK business calculations. Its formulas, rounding rules, validation, and realistic test cases are public so developers and business owners can inspect how PoundKit produces its results.
 
-## Features
+Explore the complete [Open Calculator Library](https://poundkit.co.uk/open-calculator-library/) on PoundKit.
 
-- Add VAT to a net amount, remove VAT from a gross amount, or calculate the VAT amount at a configurable rate
-- Calculate gross profit and profit margin percentage
-- Calculate break-even units and revenue
-- Calculate a freelancer's required hourly rate using working time and billable utilisation
-- TypeScript types, input validation, and unit tests with realistic UK business examples
+## Why this repository exists
+
+Business calculators should be understandable and verifiable. This project makes the core calculation logic behind PoundKit's free tools available as open source so that people can:
+
+- inspect the formulas instead of treating a calculator as a black box;
+- verify expected results against reusable test cases;
+- reuse the TypeScript functions in their own tools and prototypes; and
+- suggest corrections or improvements through normal open-source collaboration.
+
+The library contains calculation logic only. It does not process or store private user data, and it is not accounting, tax, financial, or legal advice.
+
+## Supported calculators
+
+| Calculator | Library capability | PoundKit tool |
+| --- | --- | --- |
+| VAT | Add VAT, remove VAT, and calculate the VAT amount at a configurable rate | [UK VAT Calculator](https://poundkit.co.uk/vat-calculator/) |
+| Profit margin | Calculate gross profit and profit margin percentage | [Profit Margin Calculator](https://poundkit.co.uk/profit-margin-calculator/) |
+| Break-even | Calculate whole break-even units and the corresponding revenue | [Break-even Calculator](https://poundkit.co.uk/break-even-calculator/) |
+| Freelance rate | Calculate the hourly rate required for an annual income target and billable utilisation | [Freelance Rate Calculator](https://poundkit.co.uk/freelance-rate-calculator/) |
 
 ## Installation
 
 Clone the repository and install its development dependencies:
 
 ```sh
-git clone https://github.com/poundkit/uk-business-calculators.git
+git clone https://github.com/Poundkit01/uk-business-calculators.git
 cd uk-business-calculators
 npm install
 ```
 
-The package is not currently published to the npm registry. You can use it from a local checkout or install it directly from GitHub.
+Build the JavaScript and TypeScript declaration files into `dist/`:
 
-## Usage
+```sh
+npm run build
+```
+
+The package is not currently published to the npm registry. Use a local checkout while the public package distribution is being prepared.
+
+## Usage examples
+
+The public API is defined in `src/index.ts` and emitted to `dist/index.js` by the build.
+
+### VAT
 
 ```ts
 import {
-  calculateBreakEven,
-  calculateFreelanceRate,
-  calculateProfitMargin,
+  calculateVatAmount,
   calculateVatFromGross,
   calculateVatFromNet,
-} from "@poundkit/uk-business-calculators";
+} from "./dist/index.js";
 
 calculateVatFromNet(100, 20);
 // { net: 100, vat: 20, gross: 120 }
@@ -41,20 +67,50 @@ calculateVatFromNet(100, 20);
 calculateVatFromGross(120, 20);
 // { net: 100, vat: 20, gross: 120 }
 
+calculateVatAmount(250, 20);
+// 50
+```
+
+### Profit margin
+
+```ts
+import { calculateProfitMargin } from "./dist/index.js";
+
 calculateProfitMargin(10_000, 6_000);
-// { revenue: 10000, cost: 6000, grossProfit: 4000, profitMarginPercentage: 40 }
+// {
+//   revenue: 10000,
+//   cost: 6000,
+//   grossProfit: 4000,
+//   profitMarginPercentage: 40
+// }
+```
+
+### Break-even
+
+```ts
+import { calculateBreakEven } from "./dist/index.js";
 
 calculateBreakEven(12_000, 50, 30);
-// { contributionPerUnit: 20, contributionMarginPercentage: 40,
-//   breakEvenUnits: 600, breakEvenRevenue: 30000 }
+// {
+//   contributionPerUnit: 20,
+//   contributionMarginPercentage: 40,
+//   breakEvenUnits: 600,
+//   breakEvenRevenue: 30000
+// }
+```
+
+### Freelance rate
+
+```ts
+import { calculateFreelanceRate } from "./dist/index.js";
 
 calculateFreelanceRate(60_000, 46, 37.5, 70);
 // { annualBillableHours: 1207.5, requiredHourlyRate: 49.69 }
 ```
 
-All monetary results are rounded to two decimal places. Percentage inputs use whole percentage values: pass `20` for 20%, not `0.2`.
+Monetary results are rounded to two decimal places. Percentage inputs use whole percentage values: pass `20` for 20%, not `0.2`.
 
-To try the browser example, first run `npm run build`, serve the repository root with a local HTTP server, and open `examples/vat-widget.html`.
+The repository also includes a browser example at `examples/vat-widget.html`. Run `npm run build`, serve the repository root with a local HTTP server, and open the example page.
 
 ## Formula explanations
 
@@ -64,9 +120,10 @@ To try the browser example, first run `npm run build`, serve the repository root
 VAT amount = net amount × (VAT rate ÷ 100)
 Gross amount = net amount + VAT amount
 Net amount from gross = gross amount ÷ (1 + VAT rate ÷ 100)
+VAT amount from gross = gross amount − net amount
 ```
 
-The VAT rate is configurable. The examples and tests include the standard UK rate of 20%; confirm the rate applicable to your transaction.
+The VAT rate is configurable. Tests include the standard UK rate of 20% as well as common invoice values. Confirm which rate applies to a transaction before using the result.
 
 ### Profit margin
 
@@ -75,15 +132,18 @@ Gross profit = revenue − cost
 Profit margin (%) = gross profit ÷ revenue × 100
 ```
 
+Revenue must be greater than zero because a percentage margin is otherwise undefined.
+
 ### Break-even
 
 ```text
 Contribution per unit = sale price per unit − variable cost per unit
+Contribution margin (%) = contribution per unit ÷ sale price per unit × 100
 Break-even units = fixed costs ÷ contribution per unit
 Break-even revenue = break-even units × sale price per unit
 ```
 
-Break-even units are rounded up to the next whole unit, and revenue is calculated from that whole-unit result.
+The implementation rounds break-even units up to the next whole unit, then calculates revenue from that whole-unit result.
 
 ### Freelance rate
 
@@ -92,19 +152,30 @@ Annual billable hours = working weeks × weekly hours × (billable utilisation �
 Required hourly rate = desired annual income ÷ annual billable hours
 ```
 
-Desired annual income should include any business costs, pension contributions, tax allowance, and profit the freelancer wants the rate to recover.
+Billable utilisation is the percentage of working time that can actually be invoiced to clients. Income targets should account for the costs and reserves the freelancer expects their rate to recover.
 
 ## Testing
 
+Run the unit tests:
+
 ```sh
 npm test
+```
+
+Run the TypeScript build:
+
+```sh
 npm run build
 ```
 
-The test suite covers the standard UK VAT rate, common invoice values, product margin and break-even examples, and freelancer pricing scenarios.
+Continuous integration runs both commands on Node.js 22 for every push and pull request. The test suite covers UK VAT, common invoice values, profit margin, break-even, validation, and freelancer pricing scenarios.
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the local setup, testing, and pull request process. Please report security concerns according to [SECURITY.md](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE) © PoundKit.
+Licensed under the [MIT License](LICENSE). Copyright © 2026 PoundKit.
 
-These calculators are provided for general information and are not accounting, tax, or financial advice.
+PoundKit calculators are provided for general information and planning only. They do not constitute accounting, tax, financial, or legal advice.
