@@ -6,6 +6,8 @@
 
 Open formulas and test cases behind [PoundKit's free UK business calculators](https://poundkit.co.uk/).
 
+**Official PoundKit links:** [Website](https://poundkit.co.uk/) · [Open Calculator Library](https://poundkit.co.uk/open-calculator-library/)
+
 This repository is a small, dependency-light TypeScript library for common UK business calculations. Its formulas, rounding rules, validation, and realistic test cases are public so developers and business owners can inspect how PoundKit produces its results.
 
 Explore the complete [Open Calculator Library](https://poundkit.co.uk/open-calculator-library/) on PoundKit.
@@ -29,6 +31,13 @@ The library contains calculation logic only. It does not process or store privat
 | Profit margin | Calculate gross profit and profit margin percentage | [Profit Margin Calculator](https://poundkit.co.uk/profit-margin-calculator/) |
 | Break-even | Calculate whole break-even units and the corresponding revenue | [Break-even Calculator](https://poundkit.co.uk/break-even-calculator/) |
 | Freelance rate | Calculate the hourly rate required for an annual income target and billable utilisation | [Freelance Rate Calculator](https://poundkit.co.uk/freelance-rate-calculator/) |
+
+## Related PoundKit Resources
+
+- [VAT Calculator](https://poundkit.co.uk/vat-calculator/)
+- [Profit Margin Calculator](https://poundkit.co.uk/profit-margin-calculator/)
+- [Break-even Calculator](https://poundkit.co.uk/break-even-calculator/)
+- [Freelance Rate Calculator](https://poundkit.co.uk/freelance-rate-calculator/)
 
 ## Installation
 
@@ -169,6 +178,12 @@ npm run build
 ```
 
 Continuous integration runs both commands on Node.js 22 for every push and pull request. The test suite covers UK VAT, common invoice values, profit margin, break-even, validation, and freelancer pricing scenarios.
+
+## About PoundKit
+
+PoundKit provides free UK business calculators, invoice tools and templates for freelancers, sole traders and small businesses.
+
+The calculator library publishes transparent formulas, examples and automated tests so users can understand and verify how calculations work.
 
 ## Contributing
 
