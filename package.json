@@ -5,6 +5,12 @@
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "files": [
     "dist"
   ],
@@ -19,7 +25,11 @@
     "vat",
     "profit-margin",
     "break-even",
-    "freelance-rate"
+    "freelance-rate",
+    "self-assessment",
+    "late-payment-interest",
+    "making-tax-digital",
+    "project-pricing"
   ],
   "author": "PoundKit",
   "license": "MIT",

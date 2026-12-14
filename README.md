@@ -31,6 +31,10 @@ The library contains calculation logic only. It does not process or store privat
 | Profit margin | Calculate gross profit and profit margin percentage | [Profit Margin Calculator](https://poundkit.co.uk/profit-margin-calculator/) |
 | Break-even | Calculate whole break-even units and the corresponding revenue | [Break-even Calculator](https://poundkit.co.uk/break-even-calculator/) |
 | Freelance rate | Calculate the hourly rate required for an annual income target and billable utilisation | [Freelance Rate Calculator](https://poundkit.co.uk/freelance-rate-calculator/) |
+| Freelance project price | Turn an hourly or day rate into a project quote with meetings, revisions, expenses, and contingency | [Freelance Project Price Calculator](https://poundkit.co.uk/freelance-project-price-calculator/) |
+| Self Assessment tax | Estimate UK Income Tax, Class 4 National Insurance, take-home income, and monthly reserve | [Self Assessment Tax Calculator](https://poundkit.co.uk/self-assessment-tax-calculator/) |
+| Late payment interest | Estimate simple statutory or contractual interest and fixed recovery costs on overdue invoices | [Late Payment Interest Calculator](https://poundkit.co.uk/late-payment-interest-calculator/) |
+| MTD Income Tax | Check Making Tax Digital for Income Tax staged qualifying-income thresholds | [Making Tax Digital Checker](https://poundkit.co.uk/making-tax-digital-income-tax-checker/) |
 
 ## Related PoundKit Resources
 
@@ -38,6 +42,10 @@ The library contains calculation logic only. It does not process or store privat
 - [Profit Margin Calculator](https://poundkit.co.uk/profit-margin-calculator/)
 - [Break-even Calculator](https://poundkit.co.uk/break-even-calculator/)
 - [Freelance Rate Calculator](https://poundkit.co.uk/freelance-rate-calculator/)
+- [Freelance Project Price Calculator](https://poundkit.co.uk/freelance-project-price-calculator/)
+- [Self Assessment Tax Calculator](https://poundkit.co.uk/self-assessment-tax-calculator/)
+- [Late Payment Interest Calculator](https://poundkit.co.uk/late-payment-interest-calculator/)
+- [Making Tax Digital Checker](https://poundkit.co.uk/making-tax-digital-income-tax-checker/)
 
 ## Installation
 
@@ -117,6 +125,62 @@ calculateFreelanceRate(60_000, 46, 37.5, 70);
 // { annualBillableHours: 1207.5, requiredHourlyRate: 49.69 }
 ```
 
+### Freelance project price
+
+```ts
+import { calculateHourlyProjectPrice } from "./dist/index.js";
+
+calculateHourlyProjectPrice({
+  rate: 55,
+  delivery: 30,
+  meetings: 5,
+  revisions: 5,
+  expenses: 100,
+  contingencyPct: 10,
+});
+// suggestedProjectPrice: 2530
+```
+
+### Self Assessment tax
+
+```ts
+import { calculateSelfAssessmentTax } from "./dist/index.js";
+
+calculateSelfAssessmentTax({
+  businessIncome: 60_000,
+  businessExpenses: 5_000,
+});
+// { taxYear: "2026/27", profit: 55000, totalTax: 11788.6, ... }
+```
+
+### Late payment interest
+
+```ts
+import { calculateLatePaymentTotal } from "./dist/index.js";
+
+calculateLatePaymentTotal({
+  invoiceAmount: 2_000,
+  dueDate: "2026-01-01",
+  calculationDate: "2026-02-15",
+  basis: "statutory",
+  ratePct: 4.75,
+});
+// { daysOverdue: 45, annualRatePct: 12.75, interest: 31.44, recoveryCost: 70, total: 2101.44, ... }
+```
+
+### MTD for Income Tax
+
+```ts
+import { checkMTDThreshold } from "./dist/index.js";
+
+checkMTDThreshold({
+  taxYear: "2024/25",
+  selfEmployment: 45_000,
+  property: 12_000,
+});
+// { qualifyingIncome: 57000, threshold: 50000, exceedsThreshold: true, status: "required", ... }
+```
+
 Monetary results are rounded to two decimal places. Percentage inputs use whole percentage values: pass `20` for 20%, not `0.2`.
 
 The repository also includes a browser example at `examples/vat-widget.html`. Run `npm run build`, serve the repository root with a local HTTP server, and open the example page.
@@ -162,6 +226,38 @@ Required hourly rate = desired annual income ÷ annual billable hours
 ```
 
 Billable utilisation is the percentage of working time that can actually be invoiced to clients. Income targets should account for the costs and reserves the freelancer expects their rate to recover.
+
+### Freelance project price
+
+```text
+Minimum quote = (rate × total project time) + direct expenses
+Contingency = minimum quote × (contingency % ÷ 100)
+Suggested quote = minimum quote + contingency
+```
+
+### Self Assessment tax
+
+```text
+Trading profit = business income − allowable expenses
+Taxable income = max(0, profit + other income − Personal Allowance)
+Total tax = Income Tax (bands) + Class 4 National Insurance
+Monthly reserve = total tax ÷ 12
+```
+
+### Late payment interest
+
+```text
+Statutory annual rate = Bank of England reference rate + 8%
+Daily interest = (debt × annual rate ÷ 100) ÷ 365
+Simple interest = daily interest × overdue days
+```
+
+### Making Tax Digital for Income Tax
+
+```text
+Qualifying income = gross self-employment + gross property + other qualifying income (before expenses)
+Required when qualifying income > staged tax-year threshold (£50,000 / £30,000 / £20,000)
+```
 
 ## Testing
 
