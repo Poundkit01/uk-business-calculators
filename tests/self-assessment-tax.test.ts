@@ -40,6 +40,7 @@ describe("UK Self Assessment tax estimates", () => {
       }),
     ).toEqual({
       taxYear: "2026/27",
+      region: "ewni",
       businessIncome: 60_000,
       expenses: 5_000,
       profit: 55_000,
@@ -50,6 +51,34 @@ describe("UK Self Assessment tax estimates", () => {
       takeHomeIncome: 43_211.4,
       monthlyTaxReserve: 982.38,
     });
+  });
+
+  it("applies 2026/27 Scottish Income Tax bands when region is scotland", () => {
+    const mid = calculateSelfAssessmentTax({
+      businessIncome: 60_000,
+      businessExpenses: 5_000,
+      region: "scotland",
+    });
+    expect(mid.region).toBe("scotland");
+    expect(mid.incomeTax).toBe(11_082.05);
+    expect(mid.nationalInsurance).toBe(2_356.6);
+    expect(mid.totalTax).toBe(13_438.65);
+
+    const taper = calculateSelfAssessmentTax({
+      businessIncome: 110_000,
+      businessExpenses: 0,
+      region: "scotland",
+    });
+    expect(taper.taxableIncome).toBe(102_430);
+    expect(taper.incomeTax).toBe(37_482.05);
+
+    const top = calculateSelfAssessmentTax({
+      businessIncome: 150_000,
+      businessExpenses: 0,
+      region: "scotland",
+    });
+    expect(top.taxableIncome).toBe(150_000);
+    expect(top.incomeTax).toBe(59_634.35);
   });
 
   it("returns no tax for zero profit", () => {

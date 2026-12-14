@@ -149,8 +149,9 @@ import { calculateSelfAssessmentTax } from "./dist/index.js";
 calculateSelfAssessmentTax({
   businessIncome: 60_000,
   businessExpenses: 5_000,
+  region: "ewni", // or "scotland" for 2026/27 Scottish Income Tax bands
 });
-// { taxYear: "2026/27", profit: 55000, totalTax: 11788.6, ... }
+// { taxYear: "2026/27", region: "ewni", profit: 55000, totalTax: 11788.6, ... }
 ```
 
 ### Late payment interest

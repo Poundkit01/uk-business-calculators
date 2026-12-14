@@ -1,22 +1,37 @@
 /**
  * A simplified Self Assessment estimate for sole traders and freelancers.
  *
+ * Supports both England/Wales/Northern Ireland ("ewni") and Scotland
+ * ("scotland") non-savings, non-dividend Income Tax bands alongside UK-wide
+ * Class 4 National Insurance.
+ *
  * Tax rules vary by tax year and personal circumstances. This module is not a
  * filing system: users should verify estimates with HMRC or a tax professional.
  */
+
+export type TaxRegion = "ewni" | "scotland";
+
+export interface TaxBand {
+  /** Cumulative taxable-income ceiling above Personal Allowance; null for top band. */
+  upTo: number | null;
+  /** Percentage rate (e.g. 20 represents 20%). */
+  rate: number;
+}
 
 export interface TaxYearConfig {
   taxYear: string;
   personalAllowance: number;
   personalAllowanceIncomeLimit: number;
   personalAllowanceTaperRate: number;
-  /** Upper limit of the basic-rate band after allowances. */
+  /** Upper limit of the EWNI basic-rate band after allowances. */
   basicRateLimit: number;
-  /** Upper limit of the higher-rate band after allowances. */
+  /** Upper limit of the higher/advanced band after allowances. */
   higherRateLimit: number;
   basicRate: number;
   higherRate: number;
   additionalRate: number;
+  /** Scottish non-savings, non-dividend bands above Personal Allowance. */
+  scottishBands: readonly TaxBand[];
   class4LowerLimit: number;
   class4UpperLimit: number;
   class4LowerRate: number;
@@ -29,10 +44,12 @@ export interface SelfAssessmentTaxInput {
   /** Treated as non-savings, non-dividend income for this estimate. */
   otherIncome?: number;
   taxYear?: string;
+  region?: TaxRegion;
 }
 
 export interface SelfAssessmentTaxCalculation {
   taxYear: string;
+  region: TaxRegion;
   businessIncome: number;
   expenses: number;
   profit: number;
@@ -45,9 +62,9 @@ export interface SelfAssessmentTaxCalculation {
 }
 
 /**
- * Income Tax bands are for England, Wales and Northern Ireland. Scottish
- * non-savings, non-dividend Income Tax uses different bands and rates.
  * Rates are percentages, so 20 represents 20%.
+ * EWNI & Scottish 2026/27 bands align with GOV.UK published thresholds assuming
+ * the standard £12,570 Personal Allowance.
  */
 export const TAX_YEAR_CONFIGS: Readonly<
   Record<string, Readonly<TaxYearConfig>>
@@ -62,6 +79,14 @@ export const TAX_YEAR_CONFIGS: Readonly<
     basicRate: 20,
     higherRate: 40,
     additionalRate: 45,
+    scottishBands: [
+      { upTo: 3_967, rate: 19 },
+      { upTo: 16_956, rate: 20 },
+      { upTo: 31_092, rate: 21 },
+      { upTo: 62_430, rate: 42 },
+      { upTo: 125_140, rate: 45 },
+      { upTo: null, rate: 48 },
+    ],
     class4LowerLimit: 12_570,
     class4UpperLimit: 50_270,
     class4LowerRate: 6,
@@ -107,6 +132,26 @@ function calculatePersonalAllowance(
   );
 }
 
+function calculateTaxFromBands(
+  taxableIncome: number,
+  bands: readonly TaxBand[],
+): number {
+  let remaining = taxableIncome;
+  let prevLimit = 0;
+  let tax = 0;
+
+  for (const band of bands) {
+    if (remaining <= 0) break;
+    const width = band.upTo === null ? remaining : Math.max(0, band.upTo - prevLimit);
+    const slice = Math.min(remaining, width);
+    tax += slice * (band.rate / 100);
+    remaining -= slice;
+    if (band.upTo !== null) prevLimit = band.upTo;
+  }
+
+  return roundMoney(tax);
+}
+
 /** Calculates trading profit before tax from income less allowable expenses. */
 export function calculateTradingProfit(
   businessIncome: number,
@@ -125,6 +170,7 @@ export function calculateTradingProfit(
 export function calculateIncomeTax(
   incomeBeforeAllowance: number,
   config: Readonly<TaxYearConfig> = getTaxYearConfig(DEFAULT_TAX_YEAR),
+  region: TaxRegion = "ewni",
 ): number {
   assertNonNegative(incomeBeforeAllowance, "Income before allowance");
 
@@ -133,21 +179,16 @@ export function calculateIncomeTax(
     config,
   );
   const taxableIncome = Math.max(0, incomeBeforeAllowance - personalAllowance);
-  const basicRateIncome = Math.min(taxableIncome, config.basicRateLimit);
-  const higherRateIncome = Math.min(
-    Math.max(0, taxableIncome - config.basicRateLimit),
-    config.higherRateLimit - config.basicRateLimit,
-  );
-  const additionalRateIncome = Math.max(
-    0,
-    taxableIncome - config.higherRateLimit,
-  );
 
-  return roundMoney(
-    basicRateIncome * (config.basicRate / 100) +
-      higherRateIncome * (config.higherRate / 100) +
-      additionalRateIncome * (config.additionalRate / 100),
-  );
+  if (region === "scotland") {
+    return calculateTaxFromBands(taxableIncome, config.scottishBands);
+  }
+
+  return calculateTaxFromBands(taxableIncome, [
+    { upTo: config.basicRateLimit, rate: config.basicRate },
+    { upTo: config.higherRateLimit, rate: config.higherRate },
+    { upTo: null, rate: config.additionalRate },
+  ]);
 }
 
 /** Estimates Class 4 National Insurance from self-employed trading profit. */
@@ -170,15 +211,16 @@ export function calculateClass4NationalInsurance(
 }
 
 /**
- * Produces a transparent Self Assessment estimate for the selected tax year.
- * It excludes reliefs and special income rules; verify results with HMRC or a
- * tax professional before making financial or filing decisions.
+ * Produces a transparent Self Assessment estimate for the selected tax year and
+ * UK tax region. Excludes reliefs and special income rules; verify results with
+ * HMRC or a tax professional before making financial or filing decisions.
  */
 export function calculateSelfAssessmentTax({
   businessIncome,
   businessExpenses,
   otherIncome = 0,
   taxYear = DEFAULT_TAX_YEAR,
+  region = "ewni",
 }: SelfAssessmentTaxInput): SelfAssessmentTaxCalculation {
   assertNonNegative(otherIncome, "Other income");
 
@@ -192,7 +234,7 @@ export function calculateSelfAssessmentTax({
   const taxableIncome = roundMoney(
     Math.max(0, incomeBeforeAllowance - personalAllowance),
   );
-  const incomeTax = calculateIncomeTax(incomeBeforeAllowance, config);
+  const incomeTax = calculateIncomeTax(incomeBeforeAllowance, config, region);
   const nationalInsurance = calculateClass4NationalInsurance(
     Math.max(0, profit),
     config,
@@ -201,6 +243,7 @@ export function calculateSelfAssessmentTax({
 
   return {
     taxYear: config.taxYear,
+    region,
     businessIncome: roundMoney(businessIncome),
     expenses: roundMoney(businessExpenses),
     profit,
