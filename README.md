@@ -35,6 +35,7 @@ The library contains calculation logic only. It does not process or store privat
 | Self Assessment tax | Estimate UK Income Tax, Class 4 National Insurance, take-home income, and monthly reserve | [Self Assessment Tax Calculator](https://poundkit.co.uk/self-assessment-tax-calculator/) |
 | Late payment interest | Estimate simple statutory or contractual interest and fixed recovery costs on overdue invoices | [Late Payment Interest Calculator](https://poundkit.co.uk/late-payment-interest-calculator/) |
 | MTD Income Tax | Check Making Tax Digital for Income Tax staged qualifying-income thresholds | [Making Tax Digital Checker](https://poundkit.co.uk/making-tax-digital-income-tax-checker/) |
+| Corporation Tax | Estimate 2026/27 UK Corporation Tax at 19%, 25% and Marginal Relief | [UK Corporation Tax Calculator](https://poundkit.co.uk/corporation-tax-calculator/) |
 
 ## Related PoundKit Resources
 
@@ -46,6 +47,7 @@ The library contains calculation logic only. It does not process or store privat
 - [Self Assessment Tax Calculator](https://poundkit.co.uk/self-assessment-tax-calculator/)
 - [Late Payment Interest Calculator](https://poundkit.co.uk/late-payment-interest-calculator/)
 - [Making Tax Digital Checker](https://poundkit.co.uk/making-tax-digital-income-tax-checker/)
+- [UK Corporation Tax Calculator](https://poundkit.co.uk/corporation-tax-calculator/)
 
 ## Installation
 
@@ -182,6 +184,19 @@ checkMTDThreshold({
 // { qualifyingIncome: 57000, threshold: 50000, exceedsThreshold: true, status: "required", ... }
 ```
 
+### Corporation Tax (2026/27)
+
+```ts
+import { calculateCorporationTax } from "./dist/index.js";
+
+calculateCorporationTax({
+  taxableProfits: 100_000,
+  associatedCompanies: 0,
+  accountingPeriodDays: 365,
+});
+// { band: "marginal-relief", marginalRelief: 2250, corporationTax: 22750, effectiveRatePct: 22.75, ... }
+```
+
 Monetary results are rounded to two decimal places. Percentage inputs use whole percentage values: pass `20` for 20%, not `0.2`.
 
 The repository also includes a browser example at `examples/vat-widget.html`. Run `npm run build`, serve the repository root with a local HTTP server, and open the example page.
@@ -258,6 +273,15 @@ Simple interest = daily interest × overdue days
 ```text
 Qualifying income = gross self-employment + gross property + other qualifying income (before expenses)
 Required when qualifying income > staged tax-year threshold (£50,000 / £30,000 / £20,000)
+```
+
+### Corporation Tax (2026/27)
+
+```text
+Effective lower limit = (£50,000 ÷ (1 + associated companies)) × (accounting period days ÷ 365)
+Effective upper limit = (£250,000 ÷ (1 + associated companies)) × (accounting period days ÷ 365)
+Augmented profits = taxable profits + exempt ABGH distributions
+Marginal Relief = (effective upper − augmented) × (taxable profits ÷ augmented) × 3/200
 ```
 
 ## Testing
