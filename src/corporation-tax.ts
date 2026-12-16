@@ -140,12 +140,21 @@ export function calculateCorporationTax(
       taxableProfits * (CORPORATION_TAX_2026_27.mainRate / 100);
   } else {
     band = "marginal-relief";
-    marginalRatePct = 26.5;
     const taxBeforeRelief =
       taxableProfits * (CORPORATION_TAX_2026_27.mainRate / 100);
     const fraction =
       CORPORATION_TAX_2026_27.marginalReliefFractionNum /
       CORPORATION_TAX_2026_27.marginalReliefFractionDen;
+    const marginalRateRaw =
+      CORPORATION_TAX_2026_27.mainRate +
+      fraction * 100 -
+      (exemptDistributions > 0
+        ? fraction *
+          100 *
+          ((rawUpper * exemptDistributions) /
+            (augmentedProfitsRaw * augmentedProfitsRaw))
+        : 0);
+    marginalRatePct = roundMoney(marginalRateRaw);
     marginalReliefRaw =
       (rawUpper - augmentedProfitsRaw) *
       (taxableProfits / augmentedProfitsRaw) *

@@ -78,6 +78,35 @@ describe("UK Corporation Tax calculations (2026/27)", () => {
     expect(result.band).toBe("marginal-relief");
     expect(result.marginalRelief).toBe(1_350);
     expect(result.corporationTax).toBe(13_650);
+    expect(result.marginalRatePct).toBe(25);
+
+    const nextPound = calculateCorporationTax({
+      taxableProfits: 60_001,
+      exemptDistributions: 40_000,
+    });
+    expect(nextPound.corporationTax - result.corporationTax).toBeCloseTo(
+      0.25,
+      2,
+    );
+  });
+
+  it("calculates lower marginal rates for higher exempt dividend shares and associated companies", () => {
+    const highExempt = calculateCorporationTax({
+      taxableProfits: 20_000,
+      exemptDistributions: 80_000,
+    });
+    expect(highExempt.valid).toBe(true);
+    expect(highExempt.band).toBe("marginal-relief");
+    expect(highExempt.marginalRatePct).toBe(23.5);
+
+    const withAssociated = calculateCorporationTax({
+      taxableProfits: 30_000,
+      exemptDistributions: 20_000,
+      associatedCompanies: 1,
+    });
+    expect(withAssociated.valid).toBe(true);
+    expect(withAssociated.band).toBe("marginal-relief");
+    expect(withAssociated.marginalRatePct).toBe(25);
   });
 
   it("rejects negative profits and invalid accounting period days", () => {
