@@ -35,11 +35,15 @@ The library contains calculation logic only. It does not process or store privat
 | Self Assessment tax | Estimate UK Income Tax, Class 4 National Insurance, take-home income, and monthly reserve | [Self Assessment Tax Calculator](https://poundkit.co.uk/self-assessment-tax-calculator/) |
 | Late payment interest | Estimate simple statutory or contractual interest and fixed recovery costs on overdue invoices | [Late Payment Interest Calculator](https://poundkit.co.uk/late-payment-interest-calculator/) |
 | MTD Income Tax | Check Making Tax Digital for Income Tax staged qualifying-income thresholds | [Making Tax Digital Checker](https://poundkit.co.uk/making-tax-digital-income-tax-checker/) |
-| Corporation Tax | Estimate 2026/27 UK Corporation Tax at 19%, 25% and Marginal Relief | [UK Corporation Tax Calculator](https://poundkit.co.uk/corporation-tax-calculator/) |
+| Corporation Tax | Estimate 2026/27 UK Corporation Tax at 19%, 25% and Marginal Relief (including exempt ABGH dividends) | [UK Corporation Tax Calculator](https://poundkit.co.uk/corporation-tax-calculator/) |
+| Dividend Tax | Estimate 2026/27 UK Dividend Tax (10.75%, 35.75%, 39.35%) with £500 allowance and PA tapering | [UK Dividend Tax Calculator](https://poundkit.co.uk/dividend-tax-calculator/) |
+| Sole Trader vs Limited Company | Compare 2026/27 UK take-home pay across Self Assessment, Employer NI, Corporation Tax and Dividends | [Sole Trader vs Limited Company Calculator](https://poundkit.co.uk/sole-trader-vs-limited-company-calculator/) |
+| VAT Flat Rate Scheme | Check the 16.5% Limited Cost Business rule, 1% first-year discount and Standard VAT savings | [UK VAT Flat Rate Scheme Calculator](https://poundkit.co.uk/vat-flat-rate-calculator/) |
 
 ## Related PoundKit Resources
 
 - [VAT Calculator](https://poundkit.co.uk/vat-calculator/)
+- [UK VAT Flat Rate Scheme Calculator](https://poundkit.co.uk/vat-flat-rate-calculator/)
 - [Profit Margin Calculator](https://poundkit.co.uk/profit-margin-calculator/)
 - [Break-even Calculator](https://poundkit.co.uk/break-even-calculator/)
 - [Freelance Rate Calculator](https://poundkit.co.uk/freelance-rate-calculator/)
@@ -48,10 +52,18 @@ The library contains calculation logic only. It does not process or store privat
 - [Late Payment Interest Calculator](https://poundkit.co.uk/late-payment-interest-calculator/)
 - [Making Tax Digital Checker](https://poundkit.co.uk/making-tax-digital-income-tax-checker/)
 - [UK Corporation Tax Calculator](https://poundkit.co.uk/corporation-tax-calculator/)
+- [UK Dividend Tax Calculator](https://poundkit.co.uk/dividend-tax-calculator/)
+- [Sole Trader vs Limited Company Calculator](https://poundkit.co.uk/sole-trader-vs-limited-company-calculator/)
 
 ## Installation
 
-Clone the repository and install its development dependencies:
+Install from npm:
+
+```sh
+npm install @poundkit/uk-business-calculators
+```
+
+Or clone the repository and install its development dependencies for local development:
 
 ```sh
 git clone https://github.com/Poundkit01/uk-business-calculators.git
@@ -64,8 +76,6 @@ Build the JavaScript and TypeScript declaration files into `dist/`:
 ```sh
 npm run build
 ```
-
-The package is not currently published to the npm registry. Use a local checkout while the public package distribution is being prepared.
 
 ## Usage examples
 
@@ -194,7 +204,48 @@ calculateCorporationTax({
   associatedCompanies: 0,
   accountingPeriodDays: 365,
 });
-// { band: "marginal-relief", marginalRelief: 2250, corporationTax: 22750, effectiveRatePct: 22.75, ... }
+// { band: "marginal-relief", marginalRelief: 2250, corporationTax: 22750, effectiveRatePct: 22.75, marginalRatePct: 26.5, ... }
+```
+
+### Dividend Tax (2026/27)
+
+```ts
+import { calculateDividendTax } from "./dist/index.js";
+
+calculateDividendTax({
+  otherIncome: 40_000,
+  dividends: 20_000,
+});
+// { totalDividendTax: 4528.76, netDividends: 15471.24, marginalDividendRatePct: 35.75, ... }
+```
+
+### Sole Trader vs Limited Company (2026/27)
+
+```ts
+import { calculateSoleTraderVsLtd } from "./dist/index.js";
+
+calculateSoleTraderVsLtd({
+  annualProfit: 80_000,
+  region: "ewni",
+  directorSalary: 12_570,
+  dividendPayoutPct: 100,
+});
+// { soleTrader: { takeHomeIncome: 57711.4 }, ltd: { personalTakeHome: 55764.88 }, takeHomeDifference: -1946.52, ... }
+```
+
+### VAT Flat Rate Scheme (2026/27)
+
+```ts
+import { calculateVatFlatRate } from "./dist/index.js";
+
+calculateVatFlatRate({
+  netSales: 100_000,
+  sectorRatePct: 14.5,
+  relevantGoodsIncVat: 3_000,
+  reclaimableInputVat: 600,
+  firstYearDiscount: true,
+});
+// { isLimitedCostBusiness: false, effectiveFlatRatePct: 13.5, frsVatDue: 16200, standardVatDue: 19400, frsSavings: 3200, ... }
 ```
 
 Monetary results are rounded to two decimal places. Percentage inputs use whole percentage values: pass `20` for 20%, not `0.2`.
@@ -282,6 +333,32 @@ Effective lower limit = (£50,000 ÷ (1 + associated companies)) × (accounting 
 Effective upper limit = (£250,000 ÷ (1 + associated companies)) × (accounting period days ÷ 365)
 Augmented profits = taxable profits + exempt ABGH distributions
 Marginal Relief = (effective upper − augmented) × (taxable profits ÷ augmented) × 3/200
+Marginal rate (in band) = 26.5% − 1.5% × (effective upper × exempt distributions ÷ augmented²)
+```
+
+### Dividend Tax (2026/27)
+
+```text
+Personal Allowance = max(0, £12,570 − max(0, total income − £100,000) ÷ 2)
+Taxable dividends = max(0, gross dividends − unused Personal Allowance)
+Bands (above £500 Dividend Allowance at 0%): 10.75% basic / 35.75% higher / 39.35% additional
+```
+
+### Sole Trader vs Limited Company (2026/27)
+
+```text
+Employer Class 1 NI = max(0, (director salary − £5,000) × 15% − Employment Allowance if eligible)
+Company profit before CT = annual profit − director salary − Employer NI − extra admin cost
+Ltd personal take-home = director salary − salary tax − Employee NI + dividends − Dividend Tax
+```
+
+### VAT Flat Rate Scheme (2026/27)
+
+```text
+Gross sales = net sales × (1 + standard VAT rate ÷ 100)
+Minimum goods spend = max(2% × gross sales, £1,000 × periodMonths ÷ 12)
+Flat rate = 16.5% if relevant goods < minimum goods spend, else sector rate (minus 1% in first year)
+FRS VAT payable = gross sales × (effective flat rate ÷ 100)
 ```
 
 ## Testing

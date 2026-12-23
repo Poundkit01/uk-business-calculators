@@ -1,6 +1,6 @@
 {
   "name": "@poundkit/uk-business-calculators",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Open formulas and test cases behind PoundKit's free UK business calculators.",
   "type": "module",
   "main": "dist/index.js",
@@ -16,7 +16,11 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "keywords": [
     "uk",
@@ -29,7 +33,13 @@
     "self-assessment",
     "late-payment-interest",
     "making-tax-digital",
-    "project-pricing"
+    "project-pricing",
+    "corporation-tax",
+    "marginal-relief",
+    "dividend-tax",
+    "sole-trader",
+    "limited-company",
+    "vat-flat-rate"
   ],
   "author": "PoundKit",
   "license": "MIT",
